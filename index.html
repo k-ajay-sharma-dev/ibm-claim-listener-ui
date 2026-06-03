@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claim Processing Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0c10; --bg2: #0f1318; --bg3: #141820; --bg4: #1c2230;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0; --text2: #7a8099; --text3: #4a5068;
+    --accent: #3b6ef0; --green: #22c87a; --green-bg: rgba(34,200,122,0.08);
+    --red: #f04060; --red-bg: rgba(240,64,96,0.08);
+    --amber: #f0a030; --amber-bg: rgba(240,160,48,0.08);
+    --purple: #a78bfa; --purple-bg: rgba(167,139,250,0.08);
+    --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: linear-gradient(rgba(59,110,240,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(59,110,240,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(59,110,240,0.8); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .header h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+  .header-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+  .env-badge { font-family: var(--mono); font-size: 10px; padding: 3px 8px; background: rgba(59,110,240,0.1); color: var(--accent); border: 1px solid rgba(59,110,240,0.3); border-radius: 3px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 20px; font-size: 13px; color: var(--text3); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s, border-color 0.15s; }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Form */
+  .pub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .field-label { font-size: 11px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; display: block; }
+  input[type=text], textarea { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 4px; color: var(--text); font-family: var(--mono); font-size: 12px; padding: 8px 10px; outline: none; transition: border-color 0.15s; }
+  input[type=text] { height: 36px; }
+  input[type=text]:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; line-height: 1.5; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 4px; border: none; font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2d5de0; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+  .btn-ghost:hover { color: var(--text); background: var(--bg3); }
+  .btn-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .status-pill { font-family: var(--mono); font-size: 11px; padding: 3px 10px; border-radius: 3px; display: none; margin-left: auto; }
+  .status-pill.success { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,200,122,0.2); }
+  .status-pill.error { background: var(--red-bg); color: var(--red); border: 1px solid rgba(240,64,96,0.2); }
+  .response-box { display: none; margin-top: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 12px; }
+  .response-label { font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .response-pre { font-family: var(--mono); font-size: 11px; color: var(--green); white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
+  .json-err { font-size: 11px; color: var(--red); font-family: var(--mono); margin-top: 4px; display: none; }
+  .section-title { font-size: 11px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* Threads */
+  .threads-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .threads-count { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+  .loading-bar { height: 2px; background: var(--bg4); border-radius: 1px; margin-bottom: 1rem; overflow: hidden; display: none; }
+  .loading-bar-inner { height: 100%; width: 30%; background: var(--accent); border-radius: 1px; animation: slide 1s ease-in-out infinite; }
+  @keyframes slide { 0%{transform:translateX(-100%);} 100%{transform:translateX(400%);} }
+
+  .thread-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; overflow: hidden; transition: border-color 0.15s; }
+  .thread-card:hover { border-color: var(--border2); }
+  .thread-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; }
+  .thread-num { font-family: var(--mono); font-size: 10px; color: var(--text3); width: 20px; }
+  .flow-badge { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 3px; font-weight: 500; flex-shrink: 0; }
+  .flow-badge.ran { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,200,122,0.2); }
+  .flow-badge.no-flow { background: var(--red-bg); color: var(--red); border: 1px solid rgba(240,64,96,0.2); }
+  .thread-id { font-family: var(--mono); font-size: 11px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thread-time { font-family: var(--mono); font-size: 11px; color: var(--text3); flex-shrink: 0; }
+  .thread-msgs { font-family: var(--mono); font-size: 10px; color: var(--text3); flex-shrink: 0; }
+  .chevron { color: var(--text3); font-size: 12px; transition: transform 0.2s; flex-shrink: 0; }
+  .thread-card.open .chevron { transform: rotate(180deg); }
+  .thread-body { display: none; border-top: 1px solid var(--border); }
+  .thread-card.open .thread-body { display: block; }
+
+  /* Message rows */
+  .message-row { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .message-row:last-child { border-bottom: none; }
+  .msg-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .msg-role { font-family: var(--mono); font-size: 10px; font-weight: 500; padding: 2px 6px; border-radius: 2px; letter-spacing: 0.06em; }
+  .msg-role.user { background: rgba(59,110,240,0.1); color: var(--accent); border: 1px solid rgba(59,110,240,0.2); }
+  .msg-role.assistant { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,200,122,0.2); }
+  .msg-time { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-left: auto; }
+  .msg-text { font-size: 12px; color: var(--text2); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .msg-text.kafka-msg { color: var(--amber); font-family: var(--mono); font-size: 11px; background: var(--amber-bg); padding: 8px 10px; border-radius: 4px; border-left: 2px solid var(--amber); }
+  .msg-text.flow-started { color: var(--accent); font-style: italic; }
+  .msg-text.result { color: var(--green); font-family: var(--mono); font-size: 11px; background: var(--green-bg); padding: 8px 10px; border-radius: 4px; border-left: 2px solid var(--green); }
+
+  /* Tool call section */
+  .tool-call { margin-top: 8px; background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .tool-call-header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--purple-bg); border-bottom: 1px solid var(--border); }
+  .tool-badge { font-family: var(--mono); font-size: 10px; color: var(--purple); background: rgba(167,139,250,0.1); border: 1px solid rgba(167,139,250,0.2); padding: 1px 6px; border-radius: 2px; }
+  .tool-name { font-family: var(--mono); font-size: 11px; color: var(--purple); }
+  .tool-args { font-family: var(--mono); font-size: 11px; color: var(--text2); padding: 8px 10px; white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+
+  .empty-state { text-align: center; padding: 3rem; color: var(--text3); font-size: 13px; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>Claim Processing Dashboard</h1>
+        <div class="header-sub">IBM Event Streams → Code Engine → Watson Orchestrate</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <span class="env-badge">us-south</span>
+      <span class="env-badge">LIVE</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('publish', this)">Publish message</button>
+    <button class="tab" onclick="switchTab('threads', this)">Thread monitor</button>
+  </div>
+
+  <!-- PUBLISH -->
+  <div id="tab-publish" class="tab-panel active">
+    <div class="section-title">Kafka publisher</div>
+    <div class="pub-grid">
+      <div>
+        <label class="field-label">Endpoint URL</label>
+        <input id="endpoint" type="text" value="https://application-8c.2alxv1t3ojcm.us-south.codeengine.appdomain.cloud/publish" />
+      </div>
+      <div>
+        <label class="field-label">Topic</label>
+        <input id="topic" type="text" value="CLAIM_INBOUND" />
+      </div>
+    </div>
+    <div>
+      <label class="field-label">Message body (JSON)</label>
+      <textarea id="msg-body" rows="16"></textarea>
+      <div id="json-err" class="json-err">⚠ Invalid JSON</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="sendMessage()" id="send-btn">▶ Publish</button>
+      <button class="btn btn-ghost" onclick="resetMsg()">Reset</button>
+      <button class="btn btn-ghost" onclick="validateJson()">Validate JSON</button>
+      <span id="status-pill" class="status-pill"></span>
+    </div>
+    <div id="response-box" class="response-box">
+      <div class="response-label">Response</div>
+      <pre id="response-pre" class="response-pre"></pre>
+    </div>
+  </div>
+
+  <!-- THREADS -->
+  <div id="tab-threads" class="tab-panel">
+    <div class="threads-header">
+      <div class="section-title" style="margin:0;flex:1;">WXO thread monitor</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span id="threads-count" class="threads-count"></span>
+        <button class="btn btn-ghost" onclick="loadThreads()" style="font-size:12px;padding:6px 12px;">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="loading-bar" class="loading-bar"><div class="loading-bar-inner"></div></div>
+    <div id="threads-container"><div class="empty-state">Click refresh to load threads</div></div>
+  </div>
+
+</div>
+
+<script>
+const CE_BASE = "https://application-8c.2alxv1t3ojcm.us-south.codeengine.appdomain.cloud";
+
+const defaultMsg = {
+  "header": { "sender": "vehicle-insurance-portal", "receiver": "claim-processing-service", "messageVersion": "CLAIM 1.0.0", "messageId": "IDFJDFDJKFDH43", "type": "bulkNotificationMessage", "creationDateAndTime": "" },
+  "bulkNotification": [{ "creationDateTime": "", "documentStatusCode": "ORIGINAL", "documentActionCode": "VALIDATE", "bulkNotificationId": "IDFJDFDJKFDH43", "status": "PENDING_VALIDATION", "bulkUri": "claims/inbound/CLM-5HJXDQM55" }]
+};
+
+document.getElementById('msg-body').value = JSON.stringify(defaultMsg, null, 2);
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+function resetMsg() {
+  document.getElementById('msg-body').value = JSON.stringify(defaultMsg, null, 2);
+  document.getElementById('json-err').style.display = 'none';
+}
+
+function showPill(text, type) {
+  const p = document.getElementById('status-pill');
+  p.textContent = text; p.className = 'status-pill ' + type; p.style.display = 'inline-block';
+  setTimeout(() => p.style.display = 'none', 4000);
+}
+
+function validateJson() {
+  try { JSON.parse(document.getElementById('msg-body').value); document.getElementById('json-err').style.display = 'none'; showPill('✓ Valid JSON', 'success'); return true; }
+  catch(e) { document.getElementById('json-err').style.display = 'block'; showPill('Invalid JSON', 'error'); return false; }
+}
+
+async function sendMessage() {
+  if (!validateJson()) return;
+  const endpoint = document.getElementById('endpoint').value.trim();
+  const topic = document.getElementById('topic').value.trim();
+  const message = JSON.parse(document.getElementById('msg-body').value);
+  const btn = document.getElementById('send-btn');
+  const rb = document.getElementById('response-box');
+  const rp = document.getElementById('response-pre');
+  btn.disabled = true; btn.textContent = '⏳ Sending...';
+  rb.style.display = 'none';
+  try {
+    const resp = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic, message }) });
+    const data = await resp.json();
+    rp.textContent = JSON.stringify(data, null, 2); rb.style.display = 'block';
+    if (resp.ok && data.success) showPill('✓ Delivered', 'success'); else showPill('✗ Failed', 'error');
+  } catch(e) { rp.textContent = 'Error: ' + e.message; rb.style.display = 'block'; showPill('✗ Error', 'error'); }
+  btn.disabled = false; btn.textContent = '▶ Publish';
+}
+
+async function loadThreads() {
+  const lb = document.getElementById('loading-bar');
+  const container = document.getElementById('threads-container');
+  const countEl = document.getElementById('threads-count');
+  lb.style.display = 'block'; container.innerHTML = '';
+  try {
+    const resp = await fetch(CE_BASE + '/threads');
+    const threadData = await resp.json();
+    countEl.textContent = `${threadData.length} threads`;
+    container.innerHTML = threadData.map((td, idx) => renderThread(td, idx)).join('');
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state">Error: ${e.message}</div>`;
+  }
+  lb.style.display = 'none';
+}
+
+function renderThread({ thread_id, messages, latest_time }, idx) {
+  const texts = messages.flatMap(m => (m.content || []).filter(b => b.response_type === 'text').map(b => b.text || ''));
+  const flowRan = texts.some(t => t.toLowerCase().includes('new flow has started'));
+  const badge = flowRan ? '<span class="flow-badge ran">✓ FLOW RAN</span>' : '<span class="flow-badge no-flow">✗ NO FLOW</span>';
+  const timeStr = latest_time && latest_time !== '1970' ? latest_time.substring(0, 19).replace('T', ' ') : '—';
+  const msgRows = messages.map(m => renderMessage(m)).join('');
+  return `
+    <div class="thread-card" id="tc-${idx}">
+      <div class="thread-header" onclick="toggleThread(${idx})">
+        <span class="thread-num">#${idx+1}</span>
+        ${badge}
+        <span class="thread-id">${thread_id}</span>
+        <span class="thread-time">${timeStr}</span>
+        <span class="thread-msgs">${messages.length} msg</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="thread-body">${msgRows}</div>
+    </div>`;
+}
+
+function renderMessage(msg) {
+  const role = (msg.role || '').toLowerCase();
+  const created = (msg.created_on || '').substring(0, 19).replace('T', ' ');
+  const roleLabel = role === 'user' ? 'USER' : 'AGENT';
+  const blocks = (msg.content || []).filter(b => b.response_type === 'text');
+  const stepHistory = msg.step_history || [];
+
+  let html = '';
+  for (const block of blocks) {
+    let text = block.text || '';
+    let cssClass = 'msg-text';
+
+    // detect kafka message
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed.bulkNotification) {
+        const bulk = parsed.bulkNotification[0];
+        text = `KAFKA MSG\nbulkUri   : ${bulk.bulkUri || '—'}\nstatus    : ${bulk.status || '—'}\naction    : ${bulk.documentActionCode || '—'}\nnotifId   : ${bulk.bulkNotificationId || '—'}`;
+        cssClass = 'msg-text kafka-msg';
+      }
+    } catch(e) {}
+
+    // detect flow started
+    if (text.toLowerCase().includes('new flow has started')) cssClass = 'msg-text flow-started';
+
+    // detect result payload
+    if (text.includes("'payload'") || text.includes('"payload"')) cssClass = 'msg-text result';
+
+    html += `
+      <div class="message-row">
+        <div class="msg-top">
+          <span class="msg-role ${role}">${roleLabel}</span>
+          <span class="msg-time">${created}</span>
+        </div>
+        <div class="${cssClass}">${escHtml(text.substring(0, 600))}</div>
+        ${renderToolCalls(stepHistory)}
+      </div>`;
+  }
+  return html;
+}
+
+function renderToolCalls(stepHistory) {
+  if (!stepHistory || !stepHistory.length) return '';
+  let html = '';
+  for (const step of stepHistory) {
+    for (const detail of (step.step_details || [])) {
+      for (const tc of (detail.tool_calls || [])) {
+        let args = '';
+        try {
+          const kafkaMsg = tc.args && tc.args.kafkaMessage ? JSON.parse(tc.args.kafkaMessage) : tc.args;
+          if (kafkaMsg && kafkaMsg.bulkNotification) {
+            const bulk = kafkaMsg.bulkNotification[0];
+            args = `bulkUri : ${bulk.bulkUri || '—'}\nstatus  : ${bulk.status || '—'}\naction  : ${bulk.documentActionCode || '—'}`;
+          } else {
+            args = JSON.stringify(tc.args, null, 2).substring(0, 300);
+          }
+        } catch(e) { args = JSON.stringify(tc.args || {}).substring(0, 300); }
+        html += `
+          <div class="tool-call">
+            <div class="tool-call-header">
+              <span class="tool-badge">TOOL CALL</span>
+              <span class="tool-name">${escHtml(tc.name || '')}</span>
+            </div>
+            <div class="tool-args">${escHtml(args)}</div>
+          </div>`;
+      }
+    }
+  }
+  return html;
+}
+
+function toggleThread(idx) { document.getElementById('tc-' + idx).classList.toggle('open'); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
