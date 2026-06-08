@@ -45,7 +45,6 @@
     line-height: 1.6;
   }
   
-  /* Subtle grid background for light theme */
   body::before {
     content: '';
     position: fixed;
@@ -60,12 +59,11 @@
   .wrap {
     position: relative;
     z-index: 1;
-    max-width: 1100px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 2rem 1.5rem;
   }
 
-  /* Header */
   .header {
     display: flex;
     align-items: center;
@@ -122,7 +120,6 @@
     letter-spacing: 0.08em;
   }
 
-  /* Tabs */
   .tabs {
     display: flex;
     gap: 2px;
@@ -160,7 +157,6 @@
     display: block;
   }
 
-  /* Form */
   .pub-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -333,7 +329,89 @@
     background: var(--border);
   }
 
-  /* Threads */
+  /* JSON Tree Viewer Styles */
+  .json-viewer {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg3);
+    padding: 10px;
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  
+  .json-tree {
+    list-style: none;
+    margin: 0;
+    padding-left: 0;
+  }
+  
+  .json-tree li {
+    position: relative;
+    list-style: none;
+    margin-left: 18px;
+  }
+  
+  .json-tree .json-key {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  
+  .json-tree .json-string {
+    color: var(--green);
+  }
+  
+  .json-tree .json-number {
+    color: var(--amber);
+  }
+  
+  .json-tree .json-boolean {
+    color: var(--purple);
+  }
+  
+  .json-tree .json-null {
+    color: var(--red);
+  }
+  
+  .json-toggle {
+    cursor: pointer;
+    display: inline-block;
+    width: 16px;
+    text-align: center;
+    color: var(--text3);
+    font-size: 10px;
+    user-select: none;
+    margin-left: -18px;
+  }
+  
+  .json-toggle:hover {
+    color: var(--accent);
+  }
+  
+  .json-collapsed {
+    display: none;
+  }
+  
+  .json-bracket {
+    color: var(--text3);
+  }
+  
+  .json-viewer .json-tree-root {
+    margin: 0;
+    padding-left: 0;
+  }
+  
+  .msg-text.json-content {
+    padding: 0;
+    background: transparent;
+  }
+  
+  .json-preview-badge {
+    font-size: 10px;
+    color: var(--text3);
+    margin-left: 8px;
+    font-family: var(--mono);
+  }
+
   .threads-header {
     display: flex;
     align-items: center;
@@ -470,7 +548,6 @@
     display: block;
   }
 
-  /* Message rows */
   .message-row {
     padding: 12px 16px;
     border-bottom: 1px solid var(--border);
@@ -485,7 +562,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
   
   .msg-role {
@@ -549,7 +626,6 @@
     border-left: 2px solid var(--green);
   }
 
-  /* Tool call section */
   .tool-call {
     margin-top: 8px;
     background: var(--bg3);
@@ -645,7 +721,6 @@
     <button class="tab" onclick="switchTab('threads', this)">Thread monitor</button>
   </div>
 
-  <!-- PUBLISH -->
   <div id="tab-publish" class="tab-panel active">
     <div class="section-title">Kafka publisher</div>
     <div class="pub-grid">
@@ -675,7 +750,6 @@
     </div>
   </div>
 
-  <!-- THREADS -->
   <div id="tab-threads" class="tab-panel">
     <div class="threads-header">
       <div class="section-title" style="margin:0;flex:1;">WXO thread monitor</div>
@@ -694,8 +768,8 @@
 const CE_BASE = "https://application-8c.2alxv1t3ojcm.us-south.codeengine.appdomain.cloud";
 
 const defaultMsg = {
-  "header": { "sender": "vehicle-insurance-portal", "receiver": "claim-processing-service", "messageVersion": "CLAIM 1.0.0", "messageId": "IDFJDFDJKFDH43", "type": "bulkNotificationMessage", "creationDateAndTime": "" },
-  "bulkNotification": [{ "creationDateTime": "", "documentStatusCode": "ORIGINAL", "documentActionCode": "VALIDATE", "bulkNotificationId": "IDFJDFDJKFDH43", "status": "PENDING_VALIDATION", "bulkUri": "claims/inbound/CLM-5HJXDQM55" }]
+  "header": { "sender": "vehicle-insurance-portal", "receiver": "claim-processing-service", "messageVersion": "CLAIM 1.0.0", "messageId": "f07ca43f-2cbe-4eb6-af6a-bbd6fc6672f3", "type": "bulkNotificationMessage", "creationDateAndTime": "2026-05-22 05:24:00.123" },
+  "bulkNotification": [{ "creationDateTime": "2026-05-22 05:24:00.123", "documentStatusCode": "ORIGINAL", "documentActionCode": "VALIDATE", "bulkNotificationId": "fd6dd972-00e0-4e33-8f10-3829e42f01c4", "status": "PENDING_VALIDATION", "bulkUri": "claims/inbound/CLM-5HJXDQM55" }]
 };
 
 document.getElementById('msg-body').value = JSON.stringify(defaultMsg, null, 2);
@@ -769,7 +843,7 @@ function renderThread({ thread_id, messages, latest_time }, idx) {
       <div class="thread-header" onclick="toggleThread(${idx})">
         <span class="thread-num">#${idx+1}</span>
         ${badge}
-        <span class="thread-id">${thread_id}</span>
+        <span class="thread-id">${escapeHtml(thread_id)}</span>
         <span class="thread-time">${timeStr}</span>
         <span class="thread-msgs">${messages.length} msg</span>
         <span class="chevron">▾</span>
@@ -789,22 +863,25 @@ function renderMessage(msg) {
   for (const block of blocks) {
     let text = block.text || '';
     let cssClass = 'msg-text';
+    let contentHtml = '';
 
-    // detect kafka message
+    // Try to parse as JSON and render as tree view
     try {
-      const parsed = JSON.parse(text);
-      if (parsed.bulkNotification) {
-        const bulk = parsed.bulkNotification[0];
-        text = `KAFKA MSG\nbulkUri   : ${bulk.bulkUri || '—'}\nstatus    : ${bulk.status || '—'}\naction    : ${bulk.documentActionCode || '—'}\nnotifId   : ${bulk.bulkNotificationId || '—'}`;
+      const parsedJson = JSON.parse(text);
+      contentHtml = renderJsonTree(parsedJson);
+      cssClass = 'msg-text json-content';
+    } catch(e) {
+      // Not JSON, handle as regular text
+      contentHtml = escapeHtml(text.substring(0, 600));
+      
+      if (text.toLowerCase().includes('new flow has started')) {
+        cssClass = 'msg-text flow-started';
+      } else if (text.includes("'payload'") || text.includes('"payload"')) {
+        cssClass = 'msg-text result';
+      } else if (text.includes('KAFKA') || text.includes('bulkUri')) {
         cssClass = 'msg-text kafka-msg';
       }
-    } catch(e) {}
-
-    // detect flow started
-    if (text.toLowerCase().includes('new flow has started')) cssClass = 'msg-text flow-started';
-
-    // detect result payload
-    if (text.includes("'payload'") || text.includes('"payload"')) cssClass = 'msg-text result';
+    }
 
     html += `
       <div class="message-row">
@@ -812,11 +889,43 @@ function renderMessage(msg) {
           <span class="msg-role ${role}">${roleLabel}</span>
           <span class="msg-time">${created}</span>
         </div>
-        <div class="${cssClass}">${escHtml(text.substring(0, 600))}</div>
+        <div class="${cssClass}">${contentHtml}</div>
         ${renderToolCalls(stepHistory)}
       </div>`;
   }
   return html;
+}
+
+function renderJsonTree(obj, level = 0) {
+  if (obj === null) return '<span class="json-null">null</span>';
+  if (typeof obj === 'string') return `<span class="json-string">"${escapeHtml(obj)}"</span>`;
+  if (typeof obj === 'number') return `<span class="json-number">${obj}</span>`;
+  if (typeof obj === 'boolean') return `<span class="json-boolean">${obj}</span>`;
+  
+  if (Array.isArray(obj)) {
+    if (obj.length === 0) return '<span class="json-bracket">[]</span>';
+    const id = 'json-collapse-' + Math.random().toString(36).substr(2, 8);
+    return `<span class="json-toggle" onclick="toggleJsonCollapse('${id}', event)">▼</span>
+            <span class="json-bracket">[</span>
+            <ul class="json-tree" id="${id}">
+              ${obj.map((item, idx) => `<li>${renderJsonTree(item)}${idx < obj.length - 1 ? ',' : ''}</li>`).join('')}
+            </ul>
+            <span class="json-bracket">]</span>`;
+  }
+  
+  if (typeof obj === 'object') {
+    const keys = Object.keys(obj);
+    if (keys.length === 0) return '<span class="json-bracket">{}</span>';
+    const id = 'json-collapse-' + Math.random().toString(36).substr(2, 8);
+    return `<span class="json-toggle" onclick="toggleJsonCollapse('${id}', event)">▼</span>
+            <span class="json-bracket">{</span>
+            <ul class="json-tree" id="${id}">
+              ${keys.map((key, idx) => `<li><span class="json-key">"${escapeHtml(key)}"</span>: ${renderJsonTree(obj[key])}${idx < keys.length - 1 ? ',' : ''}</li>`).join('')}
+            </ul>
+            <span class="json-bracket">}</span>`;
+  }
+  
+  return escapeHtml(String(obj));
 }
 
 function renderToolCalls(stepHistory) {
@@ -825,23 +934,25 @@ function renderToolCalls(stepHistory) {
   for (const step of stepHistory) {
     for (const detail of (step.step_details || [])) {
       for (const tc of (detail.tool_calls || [])) {
-        let args = '';
+        let argsHtml = '';
         try {
-          const kafkaMsg = tc.args && tc.args.kafkaMessage ? JSON.parse(tc.args.kafkaMessage) : tc.args;
-          if (kafkaMsg && kafkaMsg.bulkNotification) {
-            const bulk = kafkaMsg.bulkNotification[0];
-            args = `bulkUri : ${bulk.bulkUri || '—'}\nstatus  : ${bulk.status || '—'}\naction  : ${bulk.documentActionCode || '—'}`;
+          const parsedArgs = tc.args && tc.args.kafkaMessage ? JSON.parse(tc.args.kafkaMessage) : tc.args;
+          if (parsedArgs && parsedArgs.bulkNotification) {
+            const bulk = parsedArgs.bulkNotification[0];
+            argsHtml = `<div class="json-viewer" style="background:transparent;padding:0;">${renderJsonTree(bulk)}</div>`;
           } else {
-            args = JSON.stringify(tc.args, null, 2).substring(0, 300);
+            argsHtml = `<div class="json-viewer" style="background:transparent;padding:0;">${renderJsonTree(parsedArgs || tc.args)}</div>`;
           }
-        } catch(e) { args = JSON.stringify(tc.args || {}).substring(0, 300); }
+        } catch(e) { 
+          argsHtml = `<pre style="font-family:mono;margin:0;">${escapeHtml(JSON.stringify(tc.args || {}, null, 2).substring(0, 300))}</pre>`;
+        }
         html += `
           <div class="tool-call">
             <div class="tool-call-header">
               <span class="tool-badge">TOOL CALL</span>
-              <span class="tool-name">${escHtml(tc.name || '')}</span>
+              <span class="tool-name">${escapeHtml(tc.name || '')}</span>
             </div>
-            <div class="tool-args">${escHtml(args)}</div>
+            <div class="tool-args">${argsHtml}</div>
           </div>`;
       }
     }
@@ -849,8 +960,37 @@ function renderToolCalls(stepHistory) {
   return html;
 }
 
-function toggleThread(idx) { document.getElementById('tc-' + idx).classList.toggle('open'); }
-function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toggleJsonCollapse(id, event) {
+  event.stopPropagation();
+  const element = document.getElementById(id);
+  if (element) {
+    if (element.classList.contains('json-collapsed')) {
+      element.classList.remove('json-collapsed');
+      event.target.textContent = '▼';
+    } else {
+      element.classList.add('json-collapsed');
+      event.target.textContent = '▶';
+    }
+  }
+}
+
+function toggleThread(idx) { 
+  document.getElementById('tc-' + idx).classList.toggle('open'); 
+}
+
+function escapeHtml(s) { 
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); 
+}
+
+// Add JSON collapse style dynamically
+const style = document.createElement('style');
+style.textContent = `
+  .json-collapsed { display: none !important; }
+  .json-tree { margin: 0; padding-left: 20px; list-style: none; }
+  .json-tree li { margin: 2px 0; }
+  .json-toggle { cursor: pointer; display: inline-block; width: 16px; user-select: none; font-size: 10px; }
+`;
+document.head.appendChild(style);
 </script>
 </body>
 </html>
